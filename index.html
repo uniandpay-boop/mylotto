@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>동행복권 - 로또 번호 생성기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #060a14; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  @media (max-width: 420px) { body { align-items: flex-start; } #root > div > div { width: 100vw !important; height: 100vh !important; border-radius: 0 !important; border: none !important; margin: 0 !important; } }
+</style>
+<script>
+(function(){
+  // Babel 경고만 필터
+  var _w=console.warn;
+  console.warn=function(){if(arguments[0]&&typeof arguments[0]==='string'&&arguments[0].indexOf('in-browser Babel')!==-1)return;_w.apply(console,arguments)};
+  // console 무력화 (warn 제외)
+  var _n=function(){};
+  console.log=_n;console.debug=_n;console.info=_n;console.error=_n;console.dir=_n;console.trace=_n;console.table=_n;
+  // 우클릭 차단
+  document.addEventListener('contextmenu',function(e){e.preventDefault()});
+  // 개발자도구 단축키 차단
+  document.addEventListener('keydown',function(e){
+    var k=e.key,c=e.ctrlKey||e.metaKey,s=e.shiftKey;
+    if(k==='F12'||(c&&s&&/^[IJCijc]$/.test(k))||(c&&/^[uUsS]$/.test(k))){e.preventDefault();return false}
+  });
+  // 드래그, 복사 차단 (input 제외)
+  document.addEventListener('dragstart',function(e){e.preventDefault()});
+  document.addEventListener('copy',function(e){if(!e.target.matches('input,textarea'))e.preventDefault()});
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+
+const COLORS = {
+  bg: "#0A0E1A",
+  card: "#12172B",
+  cardLight: "#1A2040",
+  accent: "#FFD700",
+  accentSoft: "#FFD70033",
+  blue: "#4A7CFF",
+  blueGlow: "#4A7CFF44",
+  green: "#00E676",
+  red: "#FF5252",
+  orange: "#FF9100",
+  purple: "#B388FF",
+  pink: "#FF80AB",
+  textPrimary: "#FFFFFF",
+  textSecondary: "#8892B0",
+  textMuted: "#4A5280",
+  border: "#1E2548",
+};
+
+const BALL_COLORS = {
+  1: "#FBC400", 2: "#FBC400", 3: "#FBC400", 4: "#FBC400", 5: "#FBC400",
+  6: "#FBC400", 7: "#FBC400", 8: "#FBC400", 9: "#FBC400", 10: "#FBC400",
+  11: "#69C8F2", 12: "#69C8F2", 13: "#69C8F2", 14: "#69C8F2", 15: "#69C8F2",
+  16: "#69C8F2", 17: "#69C8F2", 18: "#69C8F2", 19: "#69C8F2", 20: "#69C8F2",
+  21: "#FF7272", 22: "#FF7272", 23: "#FF7272", 24: "#FF7272", 25: "#FF7272",
+  26: "#FF7272", 27: "#FF7272", 28: "#FF7272", 29: "#FF7272", 30: "#FF7272",
+  31: "#AAAAAA", 32: "#AAAAAA", 33: "#AAAAAA", 34: "#AAAAAA", 35: "#AAAAAA",
+  36: "#AAAAAA", 37: "#AAAAAA", 38: "#AAAAAA", 39: "#AAAAAA", 40: "#AAAAAA",
+  41: "#B0D840", 42: "#B0D840", 43: "#B0D840", 44: "#B0D840", 45: "#B0D840",
+};
+
+const getBallColor = (num) => BALL_COLORS[num] || "#888";
+
+const LottoBall = ({ number, size = 40, bonus = false, style = {} }) => (
+  <div style={{
+    width: size, height: size, borderRadius: "50%",
+    background: `radial-gradient(circle at 35% 35%, ${getBallColor(number)}ee, ${getBallColor(number)}88)`,
+    display: "flex", alignItems: "center", justifyContent: "center",
+    fontFamily: "'Pretendard', sans-serif", fontWeight: 800,
+    fontSize: size * 0.4, color: "#fff",
+    boxShadow: `0 2px 8px ${getBallColor(number)}66`,
+    border: bonus ? "2px solid #FFD700" : "none",
+    position: "relative", ...style,
+  }}>
+    {number}
+    {bonus && <span style={{ position: "absolute", top: -6, right: -6, fontSize: 9, background: "#FFD700", color: "#000", borderRadius: 4, padding: "1px 3px", fontWeight: 700 }}>B</span>}
+  </div>
+);
+
+// ─── SCREENS ──────────────────────────────────────
+const HomeScreen = ({ onNavigate }) => (
+  <div style={{ padding: "0 20px 100px" }}>
+    {/* Header */}
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 0" }}>
+      <div>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary }}>안녕하세요</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: COLORS.textPrimary }}>로또 번호 생성기</div>
+      </div>
+      <div style={{ width: 40, height: 40, borderRadius: "50%", background: COLORS.cardLight, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ fontSize: 20 }}>🔔</span>
+      </div>
+    </div>
+
+    {/* Latest Result Banner */}
+    <div style={{
+      background: `linear-gradient(135deg, ${COLORS.card}, ${COLORS.cardLight})`,
+      borderRadius: 20, padding: 20, marginBottom: 20,
+      border: `1px solid ${COLORS.border}`,
+      position: "relative", overflow: "hidden",
+    }}>
+      <div style={{ position: "absolute", top: -30, right: -30, width: 120, height: 120, borderRadius: "50%", background: COLORS.accentSoft, filter: "blur(40px)" }} />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div>
+          <span style={{ fontSize: 12, color: COLORS.accent, fontWeight: 700, background: COLORS.accentSoft, padding: "3px 10px", borderRadius: 20 }}>제 1158회</span>
+        </div>
+        <span style={{ fontSize: 12, color: COLORS.textSecondary }}>2025.02.15 추첨</span>
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        {[3, 12, 24, 33, 38, 45].map((n, i) => <LottoBall key={i} number={n} size={38} />)}
+        <span style={{ color: COLORS.textSecondary, fontSize: 18, margin: "0 4px" }}>+</span>
+        <LottoBall number={7} size={38} bonus />
+      </div>
+      <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ fontSize: 13, color: COLORS.textSecondary }}>1등 당첨금</span>
+        <span style={{ fontSize: 18, fontWeight: 800, color: COLORS.accent }}>₩ 28억 3,200만</span>
+      </div>
+    </div>
+
+    {/* Quick Actions */}
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 24 }}>
+      {[
+        { icon: "🎰", label: "번호 생성", desc: "AI 추천 번호", color: COLORS.blue, screen: "generate" },
+        { icon: "🔮", label: "운명 번호", desc: "사주 기반 행운", color: "#D4A017", screen: "fortune" },
+        { icon: "📊", label: "당첨 확인", desc: "QR 스캔", color: COLORS.green, screen: "check" },
+        { icon: "📈", label: "통계 분석", desc: "번호 분석", color: COLORS.purple, screen: "stats" },
+      ].map((item, i) => (
+        <div key={i} onClick={() => onNavigate(item.screen)} style={{
+          background: COLORS.card, borderRadius: 16, padding: 18,
+          border: `1px solid ${COLORS.border}`, cursor: "pointer",
+          transition: "all 0.2s",
+        }}>
+          <div style={{ fontSize: 28, marginBottom: 8 }}>{item.icon}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>{item.label}</div>
+          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>{item.desc}</div>
+          <div style={{ width: 24, height: 3, borderRadius: 2, background: item.color, marginTop: 10 }} />
+        </div>
+      ))}
+    </div>
+
+    {/* My Numbers */}
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+        <span style={{ fontSize: 17, fontWeight: 700, color: COLORS.textPrimary }}>나의 번호 저장함</span>
+        <span style={{ fontSize: 13, color: COLORS.blue, cursor: "pointer" }}>전체보기 →</span>
+      </div>
+      {[
+        { nums: [5, 11, 19, 28, 33, 42], date: "2025.02.20", tag: "AI 추천" },
+        { nums: [2, 8, 17, 25, 36, 44], date: "2025.02.19", tag: "직접 선택" },
+      ].map((item, i) => (
+        <div key={i} style={{
+          background: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 10,
+          border: `1px solid ${COLORS.border}`,
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+            <span style={{ fontSize: 11, color: COLORS.accent, background: COLORS.accentSoft, padding: "2px 8px", borderRadius: 10, fontWeight: 600 }}>{item.tag}</span>
+            <span style={{ fontSize: 11, color: COLORS.textMuted }}>{item.date}</span>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {item.nums.map((n, j) => <LottoBall key={j} number={n} size={34} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    {/* Tips Section */}
+    <div style={{
+      background: `linear-gradient(135deg, #1a1a3e, #2d1b4e)`,
+      borderRadius: 16, padding: 18, border: `1px solid ${COLORS.border}`,
+    }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 6 }}>💡 이번 주 분석 TIP</div>
+      <div style={{ fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.6 }}>
+        최근 5회차 미출현 번호: 1, 9, 14, 22, 37<br />
+        연속 출현 번호: 12, 33, 45
+      </div>
+    </div>
+  </div>
+);
+
+const GenerateScreen = () => {
+  const [generated, setGenerated] = useState(null);
+  const [method, setMethod] = useState("ai");
+  const [selectedNums, setSelectedNums] = useState([]);
+  const [animating, setAnimating] = useState(false);
+  const [aiOption, setAiOption] = useState(0);
+
+  const aiOptions = [
+    { label: "최근 10회차 패턴 분석", desc: "최근 10회 추첨 결과의 출현 패턴을 AI가 분석하여 다음 회차 예측 번호를 생성합니다." },
+    { label: "고빈도 번호 조합", desc: "역대 당첨 번호 중 가장 자주 출현한 번호들을 중심으로 조합합니다." },
+    { label: "저빈도 번호 조합", desc: "오랫동안 출현하지 않아 통계적으로 출현 가능성이 높은 번호로 조합합니다." },
+    { label: "균형 조합 (홀짝/고저)", desc: "홀수·짝수, 고번호·저번호의 균형을 맞춘 안정적인 조합을 생성합니다." },
+  ];
+
+  const generate = () => {
+    setAnimating(true);
+    setTimeout(() => {
+      const nums = [];
+      while (nums.length < 6) {
+        const n = Math.floor(Math.random() * 45) + 1;
+        if (!nums.includes(n)) nums.push(n);
+      }
+      setGenerated(nums.sort((a, b) => a - b));
+      setAnimating(false);
+    }, 1200);
+  };
+
+  const toggleNum = (n) => {
+    if (selectedNums.includes(n)) setSelectedNums(selectedNums.filter(x => x !== n));
+    else if (selectedNums.length < 6) setSelectedNums([...selectedNums, n]);
+  };
+
+  return (
+    <div style={{ padding: "0 20px 100px" }}>
+      <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.textPrimary, marginBottom: 6 }}>번호 생성</div>
+      <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 20 }}>원하는 방식으로 번호를 생성하세요</div>
+
+      {/* Method Tabs */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+        {[
+          { id: "ai", label: "🤖 AI 추천" },
+          { id: "random", label: "🎲 랜덤" },
+          { id: "manual", label: "✋ 직접 선택" },
+        ].map(m => (
+          <div key={m.id} onClick={() => { setMethod(m.id); setGenerated(null); setSelectedNums([]); }} style={{
+            flex: 1, padding: "10px 0", borderRadius: 12, textAlign: "center",
+            fontSize: 13, fontWeight: 600, cursor: "pointer",
+            background: method === m.id ? COLORS.blue : COLORS.card,
+            color: method === m.id ? "#fff" : COLORS.textSecondary,
+            border: `1px solid ${method === m.id ? COLORS.blue : COLORS.border}`,
+          }}>
+            {m.label}
+          </div>
+        ))}
+      </div>
+
+      {method === "manual" ? (
+        <>
+          <div style={{ fontSize: 14, color: COLORS.textSecondary, marginBottom: 12 }}>
+            번호를 선택하세요 ({selectedNums.length}/6)
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 8, marginBottom: 20 }}>
+            {Array.from({ length: 45 }, (_, i) => i + 1).map(n => (
+              <div key={n} onClick={() => toggleNum(n)} style={{
+                width: 40, height: 40, borderRadius: "50%",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 14, fontWeight: 700, cursor: "pointer",
+                background: selectedNums.includes(n) ? getBallColor(n) : COLORS.cardLight,
+                color: selectedNums.includes(n) ? "#fff" : COLORS.textSecondary,
+                border: selectedNums.includes(n) ? "none" : `1px solid ${COLORS.border}`,
+                transition: "all 0.2s",
+              }}>
+                {n}
+              </div>
+            ))}
+          </div>
+          {selectedNums.length === 6 && (
+            <div style={{ background: COLORS.card, borderRadius: 16, padding: 20, border: `1px solid ${COLORS.border}`, textAlign: "center" }}>
+              <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 12 }}>선택한 번호</div>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                {selectedNums.sort((a, b) => a - b).map((n, i) => <LottoBall key={i} number={n} size={42} />)}
+              </div>
+              <div onClick={() => {}} style={{
+                marginTop: 16, padding: "12px 0", borderRadius: 12,
+                background: COLORS.accent, color: "#000", fontWeight: 700,
+                fontSize: 14, cursor: "pointer",
+              }}>
+                💾 번호 저장하기
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* AI/Random Options */}
+          {method === "ai" && (
+            <div style={{ background: COLORS.card, borderRadius: 14, padding: 16, marginBottom: 20, border: `1px solid ${COLORS.border}` }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary, marginBottom: 10 }}>AI 분석 옵션</div>
+              {aiOptions.map((opt, i) => (
+                <div key={i} onClick={() => setAiOption(i)} style={{
+                  padding: "12px 14px", borderRadius: 10, marginBottom: 6,
+                  background: aiOption === i ? COLORS.blueGlow : "transparent",
+                  border: `1px solid ${aiOption === i ? COLORS.blue : COLORS.border}`,
+                  cursor: "pointer", transition: "all 0.2s",
+                }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: aiOption === i ? COLORS.blue : COLORS.textSecondary }}>
+                    {aiOption === i ? "● " : "○ "}{opt.label}
+                  </div>
+                  {aiOption === i && (
+                    <div style={{ fontSize: 11, color: COLORS.blue, opacity: 0.7, marginTop: 6, lineHeight: 1.5 }}>
+                      {opt.desc}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Generate Button */}
+          <div onClick={generate} style={{
+            padding: "16px 0", borderRadius: 16, textAlign: "center",
+            background: animating ? COLORS.cardLight : `linear-gradient(135deg, ${COLORS.blue}, #7C4DFF)`,
+            color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer",
+            marginBottom: 24, transition: "all 0.3s",
+          }}>
+            {animating ? "⏳ 생성 중..." : method === "ai" ? "🤖 AI 번호 생성" : "🎲 랜덤 생성"}
+          </div>
+
+          {/* Result */}
+          {generated && (
+            <div style={{
+              background: COLORS.card, borderRadius: 20, padding: 24,
+              border: `1px solid ${COLORS.accent}33`, textAlign: "center",
+            }}>
+              <div style={{ fontSize: 13, color: COLORS.accent, marginBottom: 14, fontWeight: 600 }}>✨ 생성된 번호</div>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 20 }}>
+                {generated.map((n, i) => <LottoBall key={i} number={n} size={46} />)}
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <div onClick={generate} style={{ flex: 1, padding: "12px 0", borderRadius: 12, background: COLORS.cardLight, color: COLORS.textSecondary, fontWeight: 600, fontSize: 14, cursor: "pointer", border: `1px solid ${COLORS.border}` }}>
+                  🔄 다시 생성
+                </div>
+                <div style={{ flex: 1, padding: "12px 0", borderRadius: 12, background: COLORS.accent, color: "#000", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+                  💾 저장
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Generated History */}
+          <div style={{ marginTop: 20 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 12 }}>최근 생성 이력</div>
+            {[[8, 15, 22, 31, 39, 43], [4, 11, 18, 27, 35, 41]].map((nums, i) => (
+              <div key={i} style={{
+                background: COLORS.card, borderRadius: 12, padding: 14, marginBottom: 8,
+                border: `1px solid ${COLORS.border}`, display: "flex", justifyContent: "space-between", alignItems: "center",
+              }}>
+                <div style={{ display: "flex", gap: 5 }}>
+                  {nums.map((n, j) => <LottoBall key={j} number={n} size={30} />)}
+                </div>
+                <span style={{ fontSize: 11, color: COLORS.textMuted }}>2분 전</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const StatsScreen = () => (
+  <div style={{ padding: "0 20px 100px" }}>
+    <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.textPrimary, marginBottom: 6 }}>통계 분석</div>
+    <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 20 }}>최근 100회차 데이터 기반</div>
+
+    {/* Frequency Chart */}
+    <div style={{ background: COLORS.card, borderRadius: 16, padding: 18, marginBottom: 16, border: `1px solid ${COLORS.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>📊 번호별 출현 빈도</div>
+      <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 120, marginBottom: 8 }}>
+        {[14, 18, 12, 22, 16, 20, 11, 19, 15, 23, 17, 13, 21, 10, 18, 14, 22, 16, 20, 12].map((v, i) => (
+          <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{
+              width: "100%", height: v * 4.5, borderRadius: "4px 4px 0 0",
+              background: v >= 20 ? COLORS.accent : v >= 15 ? COLORS.blue : COLORS.cardLight,
+              transition: "all 0.3s",
+            }} />
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 3 }}>
+        {Array.from({ length: 20 }, (_, i) => (
+          <div key={i} style={{ flex: 1, textAlign: "center", fontSize: 8, color: COLORS.textMuted }}>{i + 1}</div>
+        ))}
+      </div>
+    </div>
+
+    {/* Hot & Cold Numbers */}
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+      <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, border: `1px solid ${COLORS.border}` }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.red, marginBottom: 12 }}>🔥 HOT 번호</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {[11, 33, 45, 4, 22].map((n, i) => <LottoBall key={i} number={n} size={34} />)}
+        </div>
+        <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>최근 자주 출현</div>
+      </div>
+      <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, border: `1px solid ${COLORS.border}` }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.blue, marginBottom: 12 }}>❄️ COLD 번호</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {[9, 14, 37, 1, 28].map((n, i) => <LottoBall key={i} number={n} size={34} />)}
+        </div>
+        <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 8 }}>최근 미출현</div>
+      </div>
+    </div>
+
+    {/* Odd/Even & Range */}
+    <div style={{ background: COLORS.card, borderRadius: 16, padding: 18, marginBottom: 16, border: `1px solid ${COLORS.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>⚖️ 홀짝 비율 분석</div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        {[
+          { label: "홀3:짝3", pct: 34, color: COLORS.green },
+          { label: "홀4:짝2", pct: 22, color: COLORS.blue },
+          { label: "홀2:짝4", pct: 24, color: COLORS.purple },
+          { label: "기타", pct: 20, color: COLORS.textMuted },
+        ].map((item, i) => (
+          <div key={i} style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ height: 60, display: "flex", alignItems: "flex-end", justifyContent: "center", marginBottom: 6 }}>
+              <div style={{ width: "70%", height: `${item.pct * 1.5}px`, background: item.color, borderRadius: 6 }} />
+            </div>
+            <div style={{ fontSize: 11, color: item.color, fontWeight: 700 }}>{item.pct}%</div>
+            <div style={{ fontSize: 10, color: COLORS.textMuted }}>{item.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* Number Range Distribution */}
+    <div style={{ background: COLORS.card, borderRadius: 16, padding: 18, marginBottom: 16, border: `1px solid ${COLORS.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>📐 구간별 분포</div>
+      {[
+        { range: "1~10", pct: 28, color: "#FBC400" },
+        { range: "11~20", pct: 22, color: "#69C8F2" },
+        { range: "21~30", pct: 20, color: "#FF7272" },
+        { range: "31~40", pct: 18, color: "#AAAAAA" },
+        { range: "41~45", pct: 12, color: "#B0D840" },
+      ].map((item, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+          <span style={{ fontSize: 12, color: COLORS.textSecondary, width: 50 }}>{item.range}</span>
+          <div style={{ flex: 1, height: 8, background: COLORS.cardLight, borderRadius: 4, overflow: "hidden" }}>
+            <div style={{ width: `${item.pct * 2.5}%`, height: "100%", background: item.color, borderRadius: 4, transition: "width 0.5s" }} />
+          </div>
+          <span style={{ fontSize: 12, color: item.color, fontWeight: 700, width: 35, textAlign: "right" }}>{item.pct}%</span>
+        </div>
+      ))}
+    </div>
+
+    {/* Consecutive Number Pairs */}
+    <div style={{ background: COLORS.card, borderRadius: 16, padding: 18, border: `1px solid ${COLORS.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>🔗 자주 함께 나오는 번호</div>
+      {[
+        { pair: [12, 33], count: 8 },
+        { pair: [5, 38], count: 7 },
+        { pair: [19, 42], count: 6 },
+      ].map((item, i) => (
+        <div key={i} style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "10px 0", borderBottom: i < 2 ? `1px solid ${COLORS.border}` : "none",
+        }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <LottoBall number={item.pair[0]} size={30} />
+            <span style={{ color: COLORS.textMuted }}>+</span>
+            <LottoBall number={item.pair[1]} size={30} />
+          </div>
+          <span style={{ fontSize: 13, color: COLORS.accent, fontWeight: 600 }}>{item.count}회 동반 출현</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const CheckScreen = () => {
+  const [inputNums, setInputNums] = useState(["", "", "", "", "", ""]);
+  const [checkResult, setCheckResult] = useState(null);
+  const inputRefs = [null, null, null, null, null, null].map(() => ({ current: null }));
+
+  const winningNums = [3, 12, 24, 33, 38, 45];
+  const bonusNum = 7;
+
+  const handleInputChange = (index, value) => {
+    const cleaned = value.replace(/[^0-9]/g, "").slice(0, 2);
+    const numVal = parseInt(cleaned, 10);
+    if (cleaned !== "" && numVal > 45) return;
+
+    const updated = [...inputNums];
+    updated[index] = cleaned;
+    setInputNums(updated);
+    setCheckResult(null);
+
+    if (cleaned.length === 2 && index < 5) {
+      const next = inputRefs[index + 1]?.current;
+      if (next) next.focus();
+    }
+    if (cleaned.length === 1 && numVal >= 5 && index < 5) {
+      const next = inputRefs[index + 1]?.current;
+      if (next) next.focus();
+    }
+  };
+
+  const handleKeyDown = (index, e) => {
+    if (e.key === "Backspace" && inputNums[index] === "" && index > 0) {
+      const prev = inputRefs[index - 1]?.current;
+      if (prev) prev.focus();
+    }
+    if (e.key === "Enter") {
+      if (allFilled && !hasDuplicates) handleCheck();
+    }
+  };
+
+  const handleClear = () => {
+    setInputNums(["", "", "", "", "", ""]);
+    setCheckResult(null);
+    const first = inputRefs[0]?.current;
+    if (first) first.focus();
+  };
+
+  const handleCheck = () => {
+    const nums = inputNums.map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 45);
+    if (nums.length !== 6) return;
+
+    const matched = nums.filter(n => winningNums.includes(n));
+    const bonusMatch = nums.includes(bonusNum);
+    let rank = null;
+    let prize = "";
+
+    if (matched.length === 6) { rank = "1등"; prize = "₩28억 3,200만"; }
+    else if (matched.length === 5 && bonusMatch) { rank = "2등"; prize = "₩5,400만"; }
+    else if (matched.length === 5) { rank = "3등"; prize = "₩156만"; }
+    else if (matched.length === 4) { rank = "4등"; prize = "₩50,000"; }
+    else if (matched.length === 3) { rank = "5등"; prize = "₩5,000"; }
+    else { rank = "낙첨"; prize = ""; }
+
+    setCheckResult({ nums, matched, bonusMatch, rank, prize });
+  };
+
+  const allFilled = inputNums.every(n => {
+    const v = parseInt(n, 10);
+    return !isNaN(v) && v >= 1 && v <= 45;
+  });
+
+  const hasDuplicates = (() => {
+    const nums = inputNums.map(n => parseInt(n, 10)).filter(n => !isNaN(n));
+    return new Set(nums).size !== nums.length;
+  })();
+
+  return (
+    <div style={{ padding: "0 20px 100px" }}>
+      <style>{`
+        @keyframes fadeIn { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
+        .lotto-input { outline: none; caret-color: ${COLORS.blue}; }
+        .lotto-input::placeholder { color: ${COLORS.textMuted}; }
+        .lotto-input::-webkit-outer-spin-button,
+        .lotto-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .lotto-input { -moz-appearance: textfield; }
+      `}</style>
+
+      <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.textPrimary, marginBottom: 6 }}>당첨 확인</div>
+      <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 24 }}>복권 번호를 확인하세요</div>
+
+      {/* QR Scan */}
+      <div style={{
+        background: COLORS.card, borderRadius: 20, padding: 20, marginBottom: 16,
+        border: `1px solid ${COLORS.border}`, textAlign: "center",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{
+            width: 56, height: 56, borderRadius: 14,
+            border: `2px dashed ${COLORS.blue}`, display: "flex", alignItems: "center", justifyContent: "center",
+            background: COLORS.blueGlow, flexShrink: 0,
+          }}>
+            <span style={{ fontSize: 24 }}>📷</span>
+          </div>
+          <div style={{ textAlign: "left", flex: 1 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>QR 코드 스캔</div>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary }}>복권의 QR코드로 빠르게 확인</div>
+          </div>
+          <div style={{
+            padding: "8px 16px", borderRadius: 10,
+            background: COLORS.blue, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer",
+          }}>스캔</div>
+        </div>
+      </div>
+
+      {/* Manual Input Section */}
+      <div style={{
+        background: COLORS.card, borderRadius: 20, padding: 20, marginBottom: 16,
+        border: `1px solid ${COLORS.border}`,
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>✍️ 직접 입력</div>
+          {inputNums.some(n => n !== "") && (
+            <div onClick={handleClear} style={{ fontSize: 12, color: COLORS.red, cursor: "pointer", fontWeight: 600 }}>
+              초기화
+            </div>
+          )}
+        </div>
+
+        {/* Number Input Fields */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+          {inputNums.map((val, i) => {
+            const numVal = parseInt(val, 10);
+            const filled = !isNaN(numVal) && numVal >= 1 && numVal <= 45;
+            const isInvalid = val !== "" && (!filled || numVal < 1);
+
+            return (
+              <input
+                key={i}
+                ref={el => inputRefs[i].current = el}
+                className="lotto-input"
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={2}
+                placeholder="--"
+                value={val}
+                onChange={e => handleInputChange(i, e.target.value)}
+                onKeyDown={e => handleKeyDown(i, e)}
+                onFocus={e => e.target.select()}
+                style={{
+                  flex: 1, height: 54, borderRadius: 12,
+                  background: filled ? getBallColor(numVal) + "22" : COLORS.cardLight,
+                  border: isInvalid ? `2px solid ${COLORS.red}` : filled ? `2px solid ${getBallColor(numVal)}77` : `1px solid ${COLORS.border}`,
+                  color: filled ? getBallColor(numVal) : COLORS.textPrimary,
+                  fontSize: 22, fontWeight: 800,
+                  textAlign: "center",
+                  fontFamily: "inherit",
+                  transition: "all 0.2s",
+                  width: 0,
+                  boxSizing: "border-box",
+                }}
+              />
+            );
+          })}
+        </div>
+
+        {/* Validation Messages */}
+        {hasDuplicates && allFilled && (
+          <div style={{ fontSize: 11, color: COLORS.red, marginBottom: 4, marginTop: 4 }}>
+            ⚠️ 중복된 번호가 있습니다
+          </div>
+        )}
+        <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 14, marginTop: 4 }}>
+          1~45 사이의 번호를 입력하세요 (자동으로 다음 칸 이동)
+        </div>
+
+        {/* Check Button */}
+        <div onClick={allFilled && !hasDuplicates ? handleCheck : undefined} style={{
+          padding: "14px 0", borderRadius: 14, textAlign: "center",
+          background: allFilled && !hasDuplicates
+            ? `linear-gradient(135deg, ${COLORS.blue}, #7C4DFF)`
+            : COLORS.cardLight,
+          color: allFilled && !hasDuplicates ? "#fff" : COLORS.textMuted,
+          fontWeight: 700, fontSize: 15,
+          cursor: allFilled && !hasDuplicates ? "pointer" : "default",
+          transition: "all 0.3s",
+        }}>
+          {allFilled && !hasDuplicates ? "🔍 당첨 확인하기" : "6개 번호를 모두 입력하세요"}
+        </div>
+      </div>
+
+      {/* Check Result */}
+      {checkResult && (
+        <div style={{
+          background: COLORS.card, borderRadius: 20, padding: 20,
+          border: `1px solid ${checkResult.rank === "낙첨" ? COLORS.border : COLORS.green + "55"}`,
+          animation: "fadeIn 0.3s ease",
+        }}>
+          {/* Result Header */}
+          <div style={{ textAlign: "center", marginBottom: 16 }}>
+            {checkResult.rank === "낙첨" ? (
+              <>
+                <div style={{ fontSize: 40, marginBottom: 6 }}>😢</div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: COLORS.textSecondary }}>아쉽지만 낙첨입니다</div>
+                <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 4 }}>다음 회차에 도전하세요!</div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 40, marginBottom: 6 }}>🎉</div>
+                <div style={{ fontSize: 24, fontWeight: 800, color: COLORS.accent }}>{checkResult.rank} 당첨!</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: COLORS.green, marginTop: 4 }}>{checkResult.prize}</div>
+              </>
+            )}
+          </div>
+
+          {/* Winning Numbers Comparison */}
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 8 }}>나의 번호</div>
+            <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+              {checkResult.nums.map((n, i) => (
+                <div key={i} style={{ position: "relative" }}>
+                  <LottoBall number={n} size={38} />
+                  {checkResult.matched.includes(n) && (
+                    <div style={{
+                      position: "absolute", bottom: -5, right: -5,
+                      width: 16, height: 16, borderRadius: "50%",
+                      background: COLORS.green, display: "flex",
+                      alignItems: "center", justifyContent: "center",
+                      fontSize: 9, color: "#fff", fontWeight: 800,
+                      boxShadow: `0 0 6px ${COLORS.green}88`,
+                    }}>✓</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ height: 1, background: COLORS.border, margin: "12px 0" }} />
+
+          <div>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 8 }}>당첨 번호 (제 1158회)</div>
+            <div style={{ display: "flex", gap: 5, justifyContent: "center", alignItems: "center" }}>
+              {winningNums.map((n, i) => <LottoBall key={i} number={n} size={34} />)}
+              <span style={{ color: COLORS.textMuted, fontSize: 14, margin: "0 2px" }}>+</span>
+              <LottoBall number={bonusNum} size={34} bonus />
+            </div>
+          </div>
+
+          <div style={{ marginTop: 14, textAlign: "center" }}>
+            <div style={{ fontSize: 13, color: COLORS.textSecondary }}>
+              일치 번호: <span style={{ color: COLORS.accent, fontWeight: 700 }}>{checkResult.matched.length}개</span>
+              {checkResult.bonusMatch && <span style={{ color: COLORS.green, fontWeight: 700 }}> + 보너스</span>}
+            </div>
+          </div>
+
+          {/* Re-check button */}
+          <div onClick={() => { handleClear(); setCheckResult(null); }} style={{
+            marginTop: 16, padding: "12px 0", borderRadius: 12, textAlign: "center",
+            background: COLORS.cardLight, color: COLORS.textSecondary,
+            fontWeight: 600, fontSize: 14, cursor: "pointer",
+            border: `1px solid ${COLORS.border}`,
+          }}>
+            🔄 다른 번호 확인하기
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const HistoryScreen = () => (
+  <div style={{ padding: "0 20px 100px" }}>
+    <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.textPrimary, marginBottom: 6 }}>당첨 내역</div>
+    <div style={{ fontSize: 13, color: COLORS.textSecondary, marginBottom: 20 }}>회차별 당첨 결과를 확인하세요</div>
+
+    {/* Search */}
+    <div style={{
+      background: COLORS.card, borderRadius: 14, padding: "12px 16px", marginBottom: 20,
+      border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", gap: 10,
+    }}>
+      <span style={{ color: COLORS.textMuted }}>🔍</span>
+      <span style={{ color: COLORS.textMuted, fontSize: 14 }}>회차 번호로 검색...</span>
+    </div>
+
+    {/* History List */}
+    {[
+      { round: 1158, date: "2025.02.15", nums: [3, 12, 24, 33, 38, 45], bonus: 7, prize: "28억 3,200만" },
+      { round: 1157, date: "2025.02.08", nums: [1, 8, 17, 25, 36, 44], bonus: 19, prize: "22억 1,800만" },
+      { round: 1156, date: "2025.02.01", nums: [6, 14, 21, 29, 37, 42], bonus: 11, prize: "31억 5,400만" },
+      { round: 1155, date: "2025.01.25", nums: [2, 10, 18, 30, 35, 43], bonus: 23, prize: "19억 8,600만" },
+      { round: 1154, date: "2025.01.18", nums: [5, 13, 22, 28, 34, 40], bonus: 16, prize: "25억 2,100만" },
+    ].map((item, i) => (
+      <div key={i} style={{
+        background: COLORS.card, borderRadius: 16, padding: 18, marginBottom: 10,
+        border: `1px solid ${COLORS.border}`,
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div>
+            <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.accent }}>제 {item.round}회</span>
+            <span style={{ fontSize: 12, color: COLORS.textMuted, marginLeft: 8 }}>{item.date}</span>
+          </div>
+          <span style={{ fontSize: 12, color: COLORS.textSecondary }}>1등 ₩{item.prize}</span>
+        </div>
+        <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+          {item.nums.map((n, j) => <LottoBall key={j} number={n} size={34} />)}
+          <span style={{ color: COLORS.textMuted, fontSize: 14, margin: "0 3px" }}>+</span>
+          <LottoBall number={item.bonus} size={34} bonus />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+const ProfileScreen = () => {
+  const [savedResults, setSavedResults] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("fortune_saved_results")) || []; } catch { return []; }
+  });
+  const [expandedIdx, setExpandedIdx] = useState(null);
+
+  const deleteResult = (idx) => {
+    const updated = savedResults.filter((_, i) => i !== idx);
+    setSavedResults(updated);
+    try { localStorage.setItem("fortune_saved_results", JSON.stringify(updated)); } catch {}
+  };
+
+  const clearAll = () => {
+    setSavedResults([]);
+    try { localStorage.removeItem("fortune_saved_results"); } catch {}
+  };
+
+  const formatDate = (iso) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}.${(d.getMonth()+1).toString().padStart(2,"0")}.${d.getDate().toString().padStart(2,"0")} ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;
+  };
+
+  const getScoreColor = (s) => s >= 85 ? "#00E676" : s >= 70 ? "#FFD700" : s >= 55 ? "#FF9100" : "#FF5252";
+
+  return (
+  <div style={{ padding: "0 20px 100px" }}>
+    <div style={{ fontSize: 22, fontWeight: 800, color: "#FFFFFF", marginBottom: 20 }}>마이페이지</div>
+
+    <div style={{
+      background: "linear-gradient(135deg, #12172B, #1a2050)",
+      borderRadius: 20, padding: 24, marginBottom: 20,
+      border: "1px solid #1E2548", textAlign: "center",
+    }}>
+      <div style={{
+        width: 70, height: 70, borderRadius: "50%", margin: "0 auto 12px",
+        background: "linear-gradient(135deg, #4A7CFF, #B388FF)",
+        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30,
+      }}>👤</div>
+      <div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>로또마스터</div>
+      <div style={{ fontSize: 13, color: "#8892B0", marginTop: 4 }}>저장된 결과: {savedResults.length}건</div>
+    </div>
+
+    {/* 저장된 번호 내역 */}
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>📋 저장된 번호 내역</div>
+        {savedResults.length > 0 && (
+          <div onClick={clearAll} style={{ fontSize: 12, color: "#FF5252", cursor: "pointer", fontWeight: 600 }}>전체 삭제</div>
+        )}
+      </div>
+
+      {savedResults.length === 0 ? (
+        <div style={{
+          background: "#12172B", borderRadius: 16, padding: 30, textAlign: "center",
+          border: "1px solid #1E2548",
+        }}>
+          <div style={{ fontSize: 36, marginBottom: 8 }}>📭</div>
+          <div style={{ fontSize: 14, color: "#8892B0" }}>저장된 결과가 없습니다</div>
+          <div style={{ fontSize: 12, color: "#4A5280", marginTop: 4 }}>운명번호 또는 궁합 결과를 저장해 보세요</div>
+        </div>
+      ) : (
+        savedResults.map((r, idx) => {
+          const isExpanded = expandedIdx === idx;
+          const isFortune = r.type === "fortune";
+          return (
+            <div key={idx} style={{
+              background: "#12172B", borderRadius: 14, marginBottom: 8,
+              border: "1px solid #1E2548", overflow: "hidden",
+            }}>
+              <div onClick={() => setExpandedIdx(isExpanded ? null : idx)} style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                padding: "14px 16px", cursor: "pointer",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 20 }}>{isFortune ? "🔮" : "💕"}</span>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#FFFFFF" }}>
+                      {isFortune ? `${r.myName}의 운명번호` : `${r.myName} ♥ ${r.partnerName}`}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#4A5280" }}>{formatDate(r.date)} · {r.rows.length}조합</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {!isFortune && (
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#FF80AB" }}>{r.totalScore}점</span>
+                  )}
+                  <span style={{ fontSize: 12, color: "#4A5280" }}>{isExpanded ? "▲" : "▼"}</span>
+                </div>
+              </div>
+
+              {isExpanded && (
+                <div style={{ padding: "0 14px 14px" }}>
+                  {r.rows.map((row, ri) => (
+                    <div key={ri} style={{
+                      display: "flex", justifyContent: "space-between", alignItems: "center",
+                      padding: "8px 10px", marginBottom: 4, borderRadius: 10,
+                      background: ri === 0 ? (isFortune ? "#FFD70011" : "#FF80AB11") : "#1A2040",
+                      border: `1px solid ${ri === 0 ? (isFortune ? "#FFD70033" : "#FF80AB33") : "#1E2548"}`,
+                    }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        {ri === 0 ? (
+                          <span style={{ fontSize: 9, fontWeight: 800, color: isFortune ? "#000" : "#fff", background: isFortune ? "#FFD700" : "#FF80AB", padding: "1px 5px", borderRadius: 4 }}>BEST</span>
+                        ) : (
+                          <span style={{ fontSize: 10, color: "#4A5280", width: 20 }}>#{ri+1}</span>
+                        )}
+                        <div style={{ display: "flex", gap: 3 }}>
+                          {row.nums.map((n, ni) => <LottoBall key={ni} number={n} size={26} />)}
+                        </div>
+                      </div>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: getScoreColor(row.score) }}>{row.score}점</span>
+                    </div>
+                  ))}
+                  <div onClick={() => deleteResult(idx)} style={{
+                    marginTop: 8, padding: "8px 0", borderRadius: 10, textAlign: "center",
+                    fontSize: 12, color: "#FF5252", cursor: "pointer", fontWeight: 600,
+                    background: "#FF525210", border: "1px solid #FF525222",
+                  }}>
+                    🗑 이 결과 삭제
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+
+    {[
+      { icon: "🔔", label: "알림 설정", desc: "추첨 알림, 당첨 알림" },
+      { icon: "🎯", label: "번호 생성 설정", desc: "선호 번호, 제외 번호" },
+      { icon: "🌙", label: "다크모드", desc: "화면 테마 설정" },
+      { icon: "❓", label: "도움말", desc: "FAQ, 사용 가이드" },
+      { icon: "⚙️", label: "앱 설정", desc: "버전 정보, 데이터 관리" },
+    ].map((item, i) => (
+      <div key={i} style={{
+        display: "flex", alignItems: "center", gap: 14,
+        padding: "14px 16px", marginBottom: 2,
+        background: "#12172B", cursor: "pointer",
+        borderRadius: i === 0 ? "14px 14px 0 0" : i === 4 ? "0 0 14px 14px" : 0,
+        borderBottom: i < 4 ? "1px solid #1E2548" : "none",
+      }}>
+        <span style={{ fontSize: 22 }}>{item.icon}</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: "#FFFFFF" }}>{item.label}</div>
+          <div style={{ fontSize: 12, color: "#4A5280" }}>{item.desc}</div>
+        </div>
+        <span style={{ color: "#4A5280", fontSize: 16 }}>›</span>
+      </div>
+    ))}
+  </div>
+);
+};
+
+// ─── FORTUNE SCREEN (운명 번호 생성기) ──────────────────
+const STORAGE_KEY = "fortune_profiles";
+
+const FortuneScreen = () => {
+  const [name, setName] = useState("");
+  const [gender, setGender] = useState("남성");
+  const [calendar, setCalendar] = useState("양력");
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState("모름");
+  const [bloodType, setBloodType] = useState("A형");
+  const [step, setStep] = useState("input");
+  const [luckyRows, setLuckyRows] = useState(null);
+  const [fortuneText, setFortuneText] = useState(null);
+  const [savedProfiles, setSavedProfiles] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+  });
+  const [showSavedList, setShowSavedList] = useState(false);
+
+  // 궁합 state
+  const [matchMode, setMatchMode] = useState(false);
+  const [partnerName, setPartnerName] = useState("");
+  const [partnerGender, setPartnerGender] = useState("여성");
+  const [partnerCalendar, setPartnerCalendar] = useState("양력");
+  const [partnerBirthDate, setPartnerBirthDate] = useState("");
+  const [partnerBirthTime, setPartnerBirthTime] = useState("모름");
+  const [partnerBloodType, setPartnerBloodType] = useState("B형");
+  const [matchResult, setMatchResult] = useState(null);
+  const PARTNER_KEY = "fortune_partners";
+  const SAVED_RESULTS_KEY = "fortune_saved_results";
+  const [savedPartners, setSavedPartners] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(PARTNER_KEY)) || []; } catch { return []; }
+  });
+  const [showPartnerList, setShowPartnerList] = useState(false);
+  const [matchCount, setMatchCount] = useState(5);
+  const [fortuneCount, setFortuneCount] = useState(5);
+
+  const birthTimes = ["모름", "자시(23~01)", "축시(01~03)", "인시(03~05)", "묘시(05~07)", "진시(07~09)", "사시(09~11)", "오시(11~13)", "미시(13~15)", "신시(15~17)", "유시(17~19)", "술시(19~21)", "해시(21~23)"];
+  const bloodTypes = ["A형", "B형", "O형", "AB형"];
+
+  const SelectBox = ({ value, options, onChange }) => (
+    <div style={{ position: "relative" }}>
+      <select value={value} onChange={e => onChange(e.target.value)} style={{
+        width: "100%", height: 48, borderRadius: 10,
+        background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+        color: COLORS.textPrimary, fontSize: 14, fontWeight: 600,
+        padding: "0 36px 0 14px", fontFamily: "inherit",
+        appearance: "none", WebkitAppearance: "none", outline: "none", cursor: "pointer",
+      }}>
+        {options.map(opt => <option key={opt} value={opt} style={{ background: COLORS.card }}>{opt}</option>)}
+      </select>
+      <span style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", color: COLORS.textMuted, fontSize: 12, pointerEvents: "none" }}>▼</span>
+    </div>
+  );
+
+  // ─── 저장 ───
+  const saveProfile = () => {
+    if (!name || !birthDate) return;
+    const profile = { name, gender, calendar, birthDate, birthTime, bloodType, savedAt: new Date().toISOString() };
+    const exists = savedProfiles.findIndex(p => p.name === name);
+    let updated;
+    if (exists >= 0) {
+      updated = [...savedProfiles];
+      updated[exists] = profile;
+    } else {
+      updated = [profile, ...savedProfiles].slice(0, 10);
+    }
+    setSavedProfiles(updated);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch {}
+  };
+
+  // ─── 불러오기 ───
+  const loadProfile = (profile) => {
+    setName(profile.name);
+    setGender(profile.gender);
+    setCalendar(profile.calendar);
+    setBirthDate(profile.birthDate);
+    setBirthTime(profile.birthTime);
+    setBloodType(profile.bloodType);
+    setShowSavedList(false);
+  };
+
+  // ─── 삭제 ───
+  const deleteProfile = (idx) => {
+    const updated = savedProfiles.filter((_, i) => i !== idx);
+    setSavedProfiles(updated);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(updated)); } catch {}
+  };
+
+  // ─── 초기화 ───
+  const clearForm = () => {
+    setName(""); setGender("남성"); setCalendar("양력");
+    setBirthDate(""); setBirthTime("모름"); setBloodType("A형");
+  };
+
+  // ─── 번호 생성 (5줄) ───
+  const generateFortune = () => {
+    if (!birthDate) return;
+    setStep("analyzing");
+
+    setTimeout(() => {
+      const baseSeed = (name + birthDate + gender + bloodType + calendar + birthTime)
+        .split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+
+      const count = Math.max(1, Math.min(20, fortuneCount));
+      const rows = [];
+      for (let row = 0; row < count; row++) {
+        const nums = [];
+        let s = baseSeed + (row * 7919);
+        while (nums.length < 6) {
+          s = (s * 9301 + 49297) % 233280;
+          const n = (s % 45) + 1;
+          if (!nums.includes(n)) nums.push(n);
+        }
+        nums.sort((a, b) => a - b);
+        const score = row === 0 ? 85 + (baseSeed % 14) : Math.max(50, 82 - (row * 8) + ((baseSeed + row) % 12));
+        rows.push({ nums, score });
+      }
+      rows.sort((a, b) => b.score - a.score);
+
+      const elements = ["목(木)", "화(火)", "토(土)", "금(金)", "수(水)"];
+      const element = elements[baseSeed % 5];
+      const luckyDay = ["월", "화", "수", "목", "금", "토", "일"][baseSeed % 7];
+      const luckyColor = [
+        { name: "파란색", hex: "#4A7CFF" }, { name: "빨간색", hex: "#FF5252" },
+        { name: "노란색", hex: "#FFD700" }, { name: "초록색", hex: "#00E676" },
+        { name: "보라색", hex: "#B388FF" },
+      ][baseSeed % 5];
+      const luckyDirection = ["동", "서", "남", "북", "동북", "동남", "서북", "서남"][baseSeed % 8];
+      const fortunes = [
+        "금전운이 상승하는 시기입니다. 평소 하지 않던 선택이 행운을 가져올 수 있습니다.",
+        "주변 사람과의 관계에서 행운의 기운이 흐르고 있습니다. 함께 구매하면 좋은 기운이 모입니다.",
+        "직감이 예리해지는 시기로, 자신의 느낌을 믿어보세요. 숫자에 대한 영감이 빛날 때입니다.",
+        "안정적인 기운이 감도는 시기입니다. 꾸준히 같은 번호를 유지하는 것이 유리합니다.",
+        "변화의 기운이 강한 시기입니다. 새로운 조합을 시도해 보면 뜻밖의 결과가 있을 수 있습니다.",
+      ];
+
+      setLuckyRows(rows);
+      setFortuneText({ element, luckyDay, luckyColor, luckyDirection, fortune: fortunes[baseSeed % 5], bestScore: rows[0].score });
+      setStep("result");
+    }, 2500);
+  };
+
+  const reset = () => { setStep("input"); setLuckyRows(null); setFortuneText(null); };
+
+  // ─── 궁합 시작 ───
+  const startMatch = () => {
+    if (!birthDate) return;
+    setMatchMode(true);
+    setMatchResult(null);
+    setStep("match_input");
+  };
+
+  const generateMatch = () => {
+    if (!partnerBirthDate) return;
+    setStep("match_analyzing");
+
+    setTimeout(() => {
+      const seed1 = (name + birthDate + gender + bloodType + birthTime)
+        .split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      const seed2 = (partnerName + partnerBirthDate + partnerGender + partnerBloodType + partnerBirthTime)
+        .split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      const combined = seed1 + seed2;
+
+      const totalScore = 55 + (combined % 40);
+      const love = 50 + ((combined * 3 + 17) % 45);
+      const money = 50 + ((combined * 7 + 31) % 42);
+      const personality = 50 + ((combined * 11 + 43) % 38);
+      const marriage = 50 + ((combined * 13 + 59) % 44);
+
+      const elements = ["목(木)", "화(火)", "토(土)", "금(金)", "수(水)"];
+      const myElement = elements[seed1 % 5];
+      const partnerElement = elements[seed2 % 5];
+
+      const relations = {
+        "목화": "상생 🔥", "화토": "상생 🔥", "토금": "상생 🔥", "금수": "상생 🔥", "수목": "상생 🔥",
+        "목토": "상극 ⚡", "토수": "상극 ⚡", "수화": "상극 ⚡", "화금": "상극 ⚡", "금목": "상극 ⚡",
+      };
+      const myE = myElement.charAt(0);
+      const pE = partnerElement.charAt(0);
+      const relation = relations[myE + pE] || relations[pE + myE] || "비화 ☯️";
+
+      // N줄 행운 번호 생성
+      const count = Math.max(1, Math.min(20, matchCount));
+      const rows = [];
+      for (let row = 0; row < count; row++) {
+        const nums = [];
+        let s = combined + (row * 7919);
+        while (nums.length < 6) {
+          s = (s * 9301 + 49297) % 233280;
+          const n = (s % 45) + 1;
+          if (!nums.includes(n)) nums.push(n);
+        }
+        nums.sort((a, b) => a - b);
+        const score = row === 0 ? 85 + (combined % 14) : Math.max(50, 82 - (row * 4) + ((combined + row) % 12));
+        rows.push({ nums, score });
+      }
+      rows.sort((a, b) => b.score - a.score);
+
+      const tips = [
+        { range: [85, 100], text: "천생연분! 서로를 비추는 별과 같은 인연입니다. 함께 로또를 구매하면 시너지가 폭발합니다." },
+        { range: [70, 84], text: "좋은 궁합입니다. 서로의 부족한 부분을 채워주는 관계로, 협력하면 큰 행운이 따릅니다." },
+        { range: [55, 69], text: "평범한 인연이지만 노력에 따라 더 좋아질 수 있습니다. 서로를 이해하려는 마음이 중요합니다." },
+        { range: [0, 54], text: "상극의 기운이 있지만, 오히려 반전의 행운을 가져올 수 있는 조합입니다. 색다른 시도를 해보세요." },
+      ];
+      const tip = tips.find(t => totalScore >= t.range[0] && totalScore <= t.range[1]) || tips[2];
+
+      setMatchResult({
+        totalScore, love, money, personality, marriage,
+        myElement, partnerElement, relation,
+        luckyRows: rows, tip: tip.text,
+      });
+      setStep("match_result");
+    }, 2500);
+  };
+
+  const resetMatch = () => {
+    setMatchMode(false);
+    setMatchResult(null);
+    setPartnerName(""); setPartnerBirthDate("");
+    setPartnerGender("여성"); setPartnerCalendar("양력");
+    setPartnerBirthTime("모름"); setPartnerBloodType("B형");
+    setStep("input");
+  };
+
+  // ─── 상대방 저장 ───
+  const savePartner = () => {
+    if (!partnerName || !partnerBirthDate) return;
+    const partner = { name: partnerName, gender: partnerGender, calendar: partnerCalendar, birthDate: partnerBirthDate, birthTime: partnerBirthTime, bloodType: partnerBloodType, savedAt: new Date().toISOString() };
+    const exists = savedPartners.findIndex(p => p.name === partnerName);
+    let updated;
+    if (exists >= 0) {
+      updated = [...savedPartners];
+      updated[exists] = partner;
+    } else {
+      updated = [partner, ...savedPartners].slice(0, 10);
+    }
+    setSavedPartners(updated);
+    try { localStorage.setItem(PARTNER_KEY, JSON.stringify(updated)); } catch {}
+  };
+
+  const loadPartner = (p) => {
+    setPartnerName(p.name); setPartnerGender(p.gender);
+    setPartnerCalendar(p.calendar); setPartnerBirthDate(p.birthDate);
+    setPartnerBirthTime(p.birthTime); setPartnerBloodType(p.bloodType);
+    setShowPartnerList(false);
+  };
+
+  const deletePartner = (idx) => {
+    const updated = savedPartners.filter((_, i) => i !== idx);
+    setSavedPartners(updated);
+    try { localStorage.setItem(PARTNER_KEY, JSON.stringify(updated)); } catch {}
+  };
+
+  const clearPartnerForm = () => {
+    setPartnerName(""); setPartnerGender("여성");
+    setPartnerCalendar("양력"); setPartnerBirthDate("");
+    setPartnerBirthTime("모름"); setPartnerBloodType("B형");
+  };
+
+  // ─── 결과 저장 (공통) ───
+  const saveResult = (type, rows, extra = {}) => {
+    const result = {
+      type, // "fortune" or "match"
+      date: new Date().toISOString(),
+      rows,
+      myName: name || "나",
+      ...extra,
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVED_RESULTS_KEY)) || [];
+      const updated = [result, ...saved].slice(0, 50);
+      localStorage.setItem(SAVED_RESULTS_KEY, JSON.stringify(updated));
+      return true;
+    } catch { return false; }
+  };
+
+  // 번호 개수 입력 컴포넌트
+  const CountInput = ({ value, onChange, color }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <span style={{ fontSize: 12, color: COLORS.textSecondary }}>조합 수:</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        <div onClick={() => onChange(Math.max(1, value - 1))} style={{
+          width: 28, height: 28, borderRadius: 8, background: COLORS.cardLight,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: COLORS.textSecondary, fontSize: 16, cursor: "pointer", fontWeight: 700,
+          border: `1px solid ${COLORS.border}`,
+        }}>−</div>
+        <input type="tel" inputMode="numeric" value={value} onChange={e => {
+          const v = parseInt(e.target.value) || 1;
+          onChange(Math.max(1, Math.min(20, v)));
+        }} style={{
+          width: 40, height: 28, borderRadius: 8, background: COLORS.cardLight,
+          border: `1px solid ${color || COLORS.border}`, color: COLORS.textPrimary,
+          textAlign: "center", fontSize: 14, fontWeight: 700, fontFamily: "inherit", outline: "none",
+        }} />
+        <div onClick={() => onChange(Math.min(20, value + 1))} style={{
+          width: 28, height: 28, borderRadius: 8, background: COLORS.cardLight,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: COLORS.textSecondary, fontSize: 16, cursor: "pointer", fontWeight: 700,
+          border: `1px solid ${COLORS.border}`,
+        }}>+</div>
+      </div>
+    </div>
+  );
+
+  const getLunarDisplay = () => {
+    if (!birthDate) return null;
+    const parts = birthDate.split("-");
+    if (parts.length !== 3) return null;
+    const y = parts[0], m = parseInt(parts[1]), d = parseInt(parts[2]);
+    const lm = m === 1 ? 12 : m - 1;
+    const ld = d > 1 ? d - 1 : 28;
+    return calendar === "양력" ? `양력 ${y}.${m}.${d} ≒ 음력 ${y}.${lm}.${ld}` : `음력 ${y}.${m}.${d}`;
+  };
+
+  const getScoreColor = (s) => s >= 85 ? COLORS.green : s >= 70 ? COLORS.accent : s >= 55 ? COLORS.orange : COLORS.red;
+  const getScoreLabel = (s) => s >= 90 ? "🔥 대박" : s >= 80 ? "✨ 강추" : s >= 70 ? "👍 좋음" : s >= 55 ? "🤞 보통" : "💫 도전";
+
+  const getScoreEmoji = (s) => s >= 90 ? "💖" : s >= 75 ? "😊" : s >= 60 ? "🙂" : "🤔";
+  const ScoreBar = ({ label, icon, score }) => (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{icon} {label}</span>
+        <span style={{ fontSize: 14, fontWeight: 800, color: getScoreColor(score) }}>{score}점</span>
+      </div>
+      <div style={{ height: 8, background: COLORS.cardLight, borderRadius: 4, overflow: "hidden" }}>
+        <div style={{ width: `${score}%`, height: "100%", borderRadius: 4, background: getScoreColor(score), transition: "width 1s ease" }} />
+      </div>
+    </div>
+  );
+
+  // ─── 궁합 입력 화면 ───
+  if (step === "match_input") {
+    return (
+      <div style={{ padding: "0 20px 100px" }}>
+        <style>{`
+          .fortune-input { outline: none; }
+          .fortune-input::placeholder { color: ${COLORS.textMuted}; }
+        `}</style>
+
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <div style={{ fontSize: 40, marginBottom: 8 }}>💕</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.pink }}>궁합 보기</div>
+          <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 4 }}>두 사람의 사주 오행 궁합 분석</div>
+        </div>
+
+        {/* 나의 정보 (고정 표시) */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 12,
+          border: `1px solid ${COLORS.border}`,
+        }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.accent, marginBottom: 10 }}>🙋 나의 정보</div>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: "50%", background: COLORS.cardLight,
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
+              border: `2px solid ${COLORS.accent}44`,
+            }}>
+              {gender === "남성" ? "👨" : "👩"}
+            </div>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>{name || "이름 미입력"}</div>
+              <div style={{ fontSize: 12, color: COLORS.textMuted }}>{birthDate} · {gender} · {bloodType}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ textAlign: "center", fontSize: 24, marginBottom: 8 }}>❤️</div>
+
+        {/* 저장된 상대 목록 */}
+        {savedPartners.length > 0 && (
+          <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 12, border: `1px solid ${COLORS.border}` }}>
+            <div onClick={() => setShowPartnerList(!showPartnerList)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.pink }}>💑 저장된 상대 ({savedPartners.length})</div>
+              <span style={{ fontSize: 12, color: COLORS.pink }}>{showPartnerList ? "접기 ▲" : "펼치기 ▼"}</span>
+            </div>
+            {showPartnerList && (
+              <div style={{ marginTop: 12 }}>
+                {savedPartners.map((p, idx) => (
+                  <div key={idx} style={{
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                    padding: "10px 12px", marginBottom: 6, borderRadius: 10,
+                    background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+                  }}>
+                    <div onClick={() => loadPartner(p)} style={{ flex: 1, cursor: "pointer" }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary }}>{p.name}</div>
+                      <div style={{ fontSize: 11, color: COLORS.textMuted }}>{p.birthDate} · {p.gender} · {p.bloodType}</div>
+                    </div>
+                    <div onClick={() => deletePartner(idx)} style={{
+                      padding: "4px 10px", borderRadius: 8, fontSize: 11,
+                      color: COLORS.red, cursor: "pointer", fontWeight: 600,
+                      background: `${COLORS.red}15`, border: `1px solid ${COLORS.red}33`,
+                    }}>삭제</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 상대방 정보 입력 */}
+        <div style={{
+          background: COLORS.card, borderRadius: 20, padding: 20, marginBottom: 16,
+          border: `1px solid ${COLORS.pink}33`,
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.pink }}>💑 상대방 정보 입력</div>
+            {(partnerName || partnerBirthDate) && (
+              <div onClick={clearPartnerForm} style={{ fontSize: 12, color: COLORS.red, cursor: "pointer", fontWeight: 600 }}>초기화</div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>이름</div>
+              <input className="fortune-input" type="text" placeholder="상대방 이름" value={partnerName} onChange={e => setPartnerName(e.target.value)} style={{
+                width: "100%", height: 48, borderRadius: 10, background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+                color: COLORS.textPrimary, fontSize: 14, fontWeight: 600, padding: "0 14px", fontFamily: "inherit", boxSizing: "border-box",
+              }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>성별</div>
+              <SelectBox value={partnerGender} options={["남성", "여성"]} onChange={setPartnerGender} />
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>달력</div>
+              <SelectBox value={partnerCalendar} options={["양력", "음력"]} onChange={setPartnerCalendar} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>생년월일</div>
+              <input className="fortune-input" type="date" value={partnerBirthDate} onChange={e => setPartnerBirthDate(e.target.value)} style={{
+                width: "100%", height: 48, borderRadius: 10, background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+                color: COLORS.textPrimary, fontSize: 14, fontWeight: 600, padding: "0 14px", fontFamily: "inherit", boxSizing: "border-box", colorScheme: "dark",
+              }} />
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>태어난 시간</div>
+              <SelectBox value={partnerBirthTime} options={birthTimes} onChange={setPartnerBirthTime} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>혈액형</div>
+              <SelectBox value={partnerBloodType} options={bloodTypes} onChange={setPartnerBloodType} />
+            </div>
+          </div>
+
+          {/* 조합 수 입력 */}
+          <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 4 }}>
+            <CountInput value={matchCount} onChange={setMatchCount} color={COLORS.pink} />
+          </div>
+        </div>
+
+        {/* 궁합 버튼 */}
+        <div style={{ display: "flex", gap: 10 }}>
+          <div onClick={resetMatch} style={{
+            flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+            background: COLORS.cardLight, color: COLORS.textSecondary, fontWeight: 600, fontSize: 14,
+            cursor: "pointer", border: `1px solid ${COLORS.border}`,
+          }}>
+            ← 돌아가기
+          </div>
+          {partnerName && partnerBirthDate && (
+            <div onClick={savePartner} style={{
+              flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+              background: COLORS.cardLight, color: COLORS.pink, fontWeight: 700, fontSize: 14,
+              cursor: "pointer", border: `1px solid ${COLORS.pink}44`,
+            }}>
+              💾 저장
+            </div>
+          )}
+          <div onClick={partnerBirthDate ? generateMatch : undefined} style={{
+            flex: 2, padding: "16px 0", borderRadius: 14, textAlign: "center",
+            background: partnerBirthDate ? `linear-gradient(135deg, #FF6B9D, #FF80AB)` : COLORS.cardLight,
+            color: partnerBirthDate ? "#fff" : COLORS.textMuted,
+            fontWeight: 800, fontSize: 16, cursor: partnerBirthDate ? "pointer" : "default",
+            letterSpacing: 2, transition: "all 0.3s",
+          }}>
+            궁 합 보 기 💕
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── 궁합 분석중 ───
+  if (step === "match_analyzing") {
+    return (
+      <div style={{ padding: "0 20px 100px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 500 }}>
+        <style>{`
+          @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+          @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+          @keyframes heartbeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        `}</style>
+        <div style={{ fontSize: 60, marginBottom: 20, animation: "heartbeat 1s ease-in-out infinite" }}>💕</div>
+        <div style={{ width: 50, height: 50, borderRadius: "50%", border: `3px solid ${COLORS.border}`, borderTopColor: COLORS.pink, animation: "spin 1s linear infinite", marginBottom: 24 }} />
+        <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.pink, marginBottom: 8 }}>궁합 분석 중...</div>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary, textAlign: "center", lineHeight: 1.6 }}>
+          두 사람의 사주팔자와 오행을 비교하여<br />궁합을 분석하고 있습니다
+        </div>
+        <div style={{ display: "flex", gap: 6, marginTop: 24 }}>
+          {[0,1,2,3,4].map(i => (
+            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: COLORS.pink, animation: `pulse 1.2s ease-in-out ${i*0.2}s infinite` }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── 궁합 결과 ───
+  if (step === "match_result" && matchResult) {
+    const r = matchResult;
+    return (
+      <div style={{ padding: "0 20px 100px" }}>
+        <style>{`
+          @keyframes fadeUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }
+          @keyframes heartPop { 0% { transform: scale(0); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        `}</style>
+
+        <div style={{ textAlign: "center", marginBottom: 20, animation: "fadeUp 0.5s ease" }}>
+          <div style={{ fontSize: 40, marginBottom: 8, animation: "heartPop 0.8s ease" }}>💕</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.pink }}>궁합 분석 결과</div>
+        </div>
+
+        {/* 두 사람 프로필 */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 16,
+          marginBottom: 16, animation: "fadeUp 0.6s ease",
+        }}>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ width: 50, height: 50, borderRadius: "50%", background: COLORS.card, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, border: `2px solid ${COLORS.accent}`, margin: "0 auto 6px" }}>
+              {gender === "남성" ? "👨" : "👩"}
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.textPrimary }}>{name || "나"}</div>
+            <div style={{ fontSize: 11, color: COLORS.textMuted }}>{r.myElement}</div>
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 28, marginBottom: 4 }}>❤️</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: r.relation.includes("상생") ? COLORS.green : r.relation.includes("상극") ? COLORS.red : COLORS.accent }}>{r.relation}</div>
+          </div>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ width: 50, height: 50, borderRadius: "50%", background: COLORS.card, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, border: `2px solid ${COLORS.pink}`, margin: "0 auto 6px" }}>
+              {partnerGender === "남성" ? "👨" : "👩"}
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.textPrimary }}>{partnerName || "상대"}</div>
+            <div style={{ fontSize: 11, color: COLORS.textMuted }}>{r.partnerElement}</div>
+          </div>
+        </div>
+
+        {/* 종합 점수 */}
+        <div style={{
+          background: `linear-gradient(135deg, #2d1530, #1a1a3e)`, borderRadius: 20,
+          padding: 24, marginBottom: 14, textAlign: "center",
+          border: `1px solid ${COLORS.pink}44`, animation: "fadeUp 0.7s ease",
+        }}>
+          <div style={{ fontSize: 13, color: COLORS.pink, fontWeight: 600, marginBottom: 8 }}>💖 종합 궁합 점수</div>
+          <div style={{ fontSize: 48, fontWeight: 900, color: getScoreColor(r.totalScore), lineHeight: 1 }}>{r.totalScore}<span style={{ fontSize: 20 }}>점</span></div>
+          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 8 }}>
+            {r.totalScore >= 85 ? "천생연분! 최고의 궁합입니다" : r.totalScore >= 70 ? "좋은 궁합! 서로를 빛나게 해줍니다" : r.totalScore >= 55 ? "무난한 궁합, 노력하면 더 좋아집니다" : "도전적인 궁합, 반전의 매력이 있습니다"}
+          </div>
+          <div style={{ height: 8, background: COLORS.cardLight, borderRadius: 4, overflow: "hidden", marginTop: 12 }}>
+            <div style={{ width: `${r.totalScore}%`, height: "100%", borderRadius: 4, background: `linear-gradient(90deg, ${COLORS.pink}, ${getScoreColor(r.totalScore)})`, transition: "width 1s" }} />
+          </div>
+        </div>
+
+        {/* 카테고리별 점수 */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16, padding: 20, marginBottom: 14,
+          border: `1px solid ${COLORS.border}`, animation: "fadeUp 0.8s ease",
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>📊 카테고리별 궁합</div>
+          <ScoreBar label="애정운" icon="💗" score={r.love} />
+          <ScoreBar label="금전운" icon="💰" score={r.money} />
+          <ScoreBar label="성격궁합" icon="🧩" score={r.personality} />
+          <ScoreBar label="결혼운" icon="💍" score={r.marriage} />
+        </div>
+
+        {/* 오행 분석 */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16, padding: 20, marginBottom: 14,
+          border: `1px solid ${COLORS.border}`, animation: "fadeUp 0.85s ease",
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>☯️ 오행 궁합 분석</div>
+          <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", marginBottom: 12 }}>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>{name || "나"}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: COLORS.accent }}>{r.myElement}</div>
+            </div>
+            <div style={{ fontSize: 20, color: r.relation.includes("상생") ? COLORS.green : r.relation.includes("상극") ? COLORS.red : COLORS.accent }}>
+              {r.relation.includes("상생") ? "→ 🔥 ←" : r.relation.includes("상극") ? "→ ⚡ ←" : "→ ☯️ ←"}
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>{partnerName || "상대"}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: COLORS.pink }}>{r.partnerElement}</div>
+            </div>
+          </div>
+          <div style={{ fontSize: 12, color: COLORS.textSecondary, lineHeight: 1.6, background: COLORS.cardLight, borderRadius: 10, padding: 12 }}>
+            {r.relation.includes("상생") ? "서로의 기운을 살려주는 상생 관계입니다. 함께할수록 좋은 에너지가 증폭됩니다." :
+             r.relation.includes("상극") ? "기운이 부딪히는 상극 관계이지만, 강한 끌림을 의미하기도 합니다. 서로를 존중하면 큰 힘이 됩니다." :
+             "같은 기운의 비화 관계입니다. 안정적이지만 변화를 함께 추구하면 더욱 좋습니다."}
+          </div>
+        </div>
+
+        {/* 합산 행운 번호 (N줄) */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16,
+          padding: 20, marginBottom: 14,
+          border: `1px solid ${COLORS.pink}33`, animation: "fadeUp 0.9s ease",
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.pink, marginBottom: 14 }}>🎰 두 사람의 행운 번호</div>
+          {r.luckyRows.map((row, idx) => {
+            const isBest = idx === 0;
+            return (
+              <div key={idx} style={{
+                background: isBest ? `linear-gradient(135deg, #1a1a3e, #301a2e)` : COLORS.cardLight,
+                borderRadius: 12, padding: isBest ? "14px 12px" : "10px 12px",
+                marginBottom: 6, border: `1px solid ${isBest ? COLORS.pink + "55" : COLORS.border}`,
+                position: "relative",
+              }}>
+                {isBest && <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${COLORS.pink}, transparent)` }} />}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {isBest ? (
+                      <span style={{ fontSize: 10, fontWeight: 800, color: "#fff", background: COLORS.pink, padding: "2px 6px", borderRadius: 6 }}>👑 BEST</span>
+                    ) : (
+                      <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.textMuted }}>#{idx + 1}</span>
+                    )}
+                    <span style={{ fontSize: 10, color: getScoreColor(row.score), fontWeight: 700 }}>{getScoreLabel(row.score)}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: getScoreColor(row.score) }}>{row.score}점</span>
+                    <div style={{ width: 32, height: 5, background: COLORS.cardLight, borderRadius: 3, overflow: "hidden" }}>
+                      <div style={{ width: `${row.score}%`, height: "100%", borderRadius: 3, background: getScoreColor(row.score) }} />
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: isBest ? 6 : 4, justifyContent: "center" }}>
+                  {row.nums.map((n, j) => <LottoBall key={j} number={n} size={isBest ? 38 : 30} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 저장 버튼 */}
+        <div onClick={() => {
+          const ok = saveResult("match", r.luckyRows, {
+            partnerName: partnerName || "상대",
+            totalScore: r.totalScore,
+            relation: r.relation,
+          });
+          if (ok) alert("저장되었습니다! MY에서 확인할 수 있습니다.");
+        }} style={{
+          padding: "14px 0", borderRadius: 14, textAlign: "center",
+          background: `linear-gradient(135deg, #301a2e, #1a1a3e)`,
+          color: COLORS.pink, fontWeight: 700, fontSize: 14,
+          cursor: "pointer", border: `1px solid ${COLORS.pink}44`, marginBottom: 14,
+        }}>
+          💾 결과 저장하기
+        </div>
+
+        {/* 조언 */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 16,
+          border: `1px solid ${COLORS.pink}22`, animation: "fadeUp 0.95s ease",
+        }}>
+          <div style={{ fontSize: 12, color: COLORS.pink, lineHeight: 1.7 }}>
+            💡 <strong>궁합 조언:</strong> {r.tip}
+          </div>
+        </div>
+
+        {/* 버튼 */}
+        <div style={{ display: "flex", gap: 10 }}>
+          <div onClick={() => setStep("match_input")} style={{
+            flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+            background: COLORS.cardLight, color: COLORS.textSecondary, fontWeight: 600, fontSize: 14,
+            cursor: "pointer", border: `1px solid ${COLORS.border}`,
+          }}>
+            🔄 다른 상대
+          </div>
+          <div onClick={resetMatch} style={{
+            flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+            background: COLORS.cardLight, color: COLORS.textSecondary, fontWeight: 600, fontSize: 14,
+            cursor: "pointer", border: `1px solid ${COLORS.border}`,
+          }}>
+            🏠 처음으로
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── ANALYZING ───
+  if (step === "analyzing") {
+    return (
+      <div style={{ padding: "0 20px 100px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 500 }}>
+        <style>{`
+          @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+          @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+          @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        `}</style>
+        <div style={{ fontSize: 60, marginBottom: 20, animation: "float 2s ease-in-out infinite" }}>🔮</div>
+        <div style={{ width: 50, height: 50, borderRadius: "50%", border: `3px solid ${COLORS.border}`, borderTopColor: COLORS.accent, animation: "spin 1s linear infinite", marginBottom: 24 }} />
+        <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.accent, marginBottom: 8 }}>운명 분석 중...</div>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary, textAlign: "center", lineHeight: 1.6 }}>
+          사주팔자와 오행의 기운을 분석하여<br />행운의 번호 5조합을 도출하고 있습니다
+        </div>
+        <div style={{ display: "flex", gap: 6, marginTop: 24 }}>
+          {[0,1,2,3,4].map(i => (
+            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: COLORS.accent, animation: `pulse 1.2s ease-in-out ${i*0.2}s infinite` }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── RESULT (5줄 행운번호) ───
+  if (step === "result" && luckyRows && fortuneText) {
+    return (
+      <div style={{ padding: "0 20px 100px" }}>
+        <style>{`@keyframes fadeUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }`}</style>
+
+        <div style={{ textAlign: "center", marginBottom: 20, animation: "fadeUp 0.5s ease" }}>
+          <div style={{ fontSize: 40, marginBottom: 8 }}>🔮</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.accent }}>운명 분석 결과</div>
+          <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 4 }}>
+            {name ? `${name}님의` : ""} 사주 기반 행운 번호 5조합
+          </div>
+        </div>
+
+        {/* 5줄 행운 번호 */}
+        <div style={{ marginBottom: 16, animation: "fadeUp 0.6s ease" }}>
+          {luckyRows.map((row, idx) => {
+            const isBest = idx === 0;
+            return (
+              <div key={idx} style={{
+                background: isBest ? `linear-gradient(135deg, #1a1a3e, #2d1b4e)` : COLORS.card,
+                borderRadius: 14, padding: isBest ? "16px 14px" : "12px 14px",
+                marginBottom: 8,
+                border: `1px solid ${isBest ? COLORS.accent + "55" : COLORS.border}`,
+                position: "relative", overflow: "hidden",
+              }}>
+                {isBest && <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${COLORS.accent}, transparent)` }} />}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {isBest ? (
+                      <span style={{ fontSize: 11, fontWeight: 800, color: "#000", background: COLORS.accent, padding: "2px 8px", borderRadius: 8 }}>👑 BEST</span>
+                    ) : (
+                      <span style={{ fontSize: 11, fontWeight: 600, color: COLORS.textMuted }}>#{idx + 1}</span>
+                    )}
+                    <span style={{ fontSize: 11, color: getScoreColor(row.score), fontWeight: 700 }}>{getScoreLabel(row.score)}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: getScoreColor(row.score) }}>{row.score}점</span>
+                    <div style={{ width: 40, height: 6, background: COLORS.cardLight, borderRadius: 3, overflow: "hidden" }}>
+                      <div style={{ width: `${row.score}%`, height: "100%", borderRadius: 3, background: getScoreColor(row.score), transition: "width 1s" }} />
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: isBest ? 7 : 5, justifyContent: "center" }}>
+                  {row.nums.map((n, j) => <LottoBall key={j} number={n} size={isBest ? 42 : 34} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Fortune Score Summary */}
+        <div style={{
+          background: COLORS.card, borderRadius: 16, padding: 20, marginBottom: 12,
+          border: `1px solid ${COLORS.border}`, animation: "fadeUp 0.7s ease",
+        }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 14 }}>📋 운세 풀이</div>
+          <div style={{ fontSize: 13, color: COLORS.textSecondary, lineHeight: 1.7, marginBottom: 16 }}>{fortuneText.fortune}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {[
+              { icon: "🌿", label: "오행", value: fortuneText.element },
+              { icon: "📅", label: "행운의 요일", value: `${fortuneText.luckyDay}요일` },
+              { icon: "🧭", label: "행운의 방위", value: `${fortuneText.luckyDirection}쪽` },
+              { icon: "🎨", label: "행운의 색상", value: fortuneText.luckyColor.name },
+            ].map((item, i) => (
+              <div key={i} style={{ background: COLORS.cardLight, borderRadius: 10, padding: 12, border: `1px solid ${COLORS.border}` }}>
+                <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>{item.icon} {item.label}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: item.label === "행운의 색상" ? fortuneText.luckyColor.hex : COLORS.textPrimary }}>{item.value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 16, border: `1px solid ${COLORS.accent}22`, animation: "fadeUp 0.9s ease" }}>
+          <div style={{ fontSize: 12, color: COLORS.accent, lineHeight: 1.6 }}>
+            💡 <strong>TIP:</strong> {fortuneText.luckyDay}요일에 {fortuneText.luckyDirection}쪽 방향의 판매점에서 구매하면 행운의 기운이 더 강해집니다!
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10 }}>
+          <div onClick={() => {
+            const ok = saveResult("fortune", luckyRows, { bestScore: fortuneText.bestScore });
+            if (ok) alert("저장되었습니다! MY에서 확인할 수 있습니다.");
+          }} style={{
+            flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+            background: `linear-gradient(135deg, #1a1a3e, #2d1b4e)`,
+            color: COLORS.accent, fontWeight: 700, fontSize: 14,
+            cursor: "pointer", border: `1px solid ${COLORS.accent}44`,
+          }}>
+            💾 결과 저장
+          </div>
+          <div onClick={reset} style={{
+            flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+            background: COLORS.cardLight, color: COLORS.textSecondary,
+            fontWeight: 600, fontSize: 14, cursor: "pointer", border: `1px solid ${COLORS.border}`,
+          }}>
+            🔄 다시 분석하기
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── INPUT FORM ───
+  return (
+    <div style={{ padding: "0 20px 100px" }}>
+      <style>{`
+        .fortune-input { outline: none; }
+        .fortune-input::placeholder { color: ${COLORS.textMuted}; }
+      `}</style>
+
+      <div style={{ textAlign: "center", marginBottom: 24 }}>
+        <div style={{ fontSize: 40, marginBottom: 8 }}>🔮</div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.accent }}>운명 번호 생성기</div>
+        <div style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 4 }}>사주팔자 기반 행운의 로또 번호</div>
+      </div>
+
+      {/* 저장된 프로필 불러오기 */}
+      {savedProfiles.length > 0 && (
+        <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 12, border: `1px solid ${COLORS.border}` }}>
+          <div onClick={() => setShowSavedList(!showSavedList)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary }}>📂 저장된 정보 ({savedProfiles.length})</div>
+            <span style={{ fontSize: 12, color: COLORS.blue }}>{showSavedList ? "접기 ▲" : "펼치기 ▼"}</span>
+          </div>
+          {showSavedList && (
+            <div style={{ marginTop: 12 }}>
+              {savedProfiles.map((p, idx) => (
+                <div key={idx} style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  padding: "10px 12px", marginBottom: 6, borderRadius: 10,
+                  background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+                }}>
+                  <div onClick={() => loadProfile(p)} style={{ flex: 1, cursor: "pointer" }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted }}>{p.birthDate} · {p.gender} · {p.bloodType}</div>
+                  </div>
+                  <div onClick={() => deleteProfile(idx)} style={{
+                    padding: "4px 10px", borderRadius: 8, fontSize: 11,
+                    color: COLORS.red, cursor: "pointer", fontWeight: 600,
+                    background: `${COLORS.red}15`, border: `1px solid ${COLORS.red}33`,
+                  }}>삭제</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Input Form */}
+      <div style={{ background: COLORS.card, borderRadius: 20, padding: 20, marginBottom: 16, border: `1px solid ${COLORS.border}` }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.textPrimary }}>👤 생년월일 정보 입력</div>
+          {(name || birthDate) && (
+            <div onClick={clearForm} style={{ fontSize: 12, color: COLORS.red, cursor: "pointer", fontWeight: 600 }}>초기화</div>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>이름</div>
+            <input className="fortune-input" type="text" placeholder="이름" value={name} onChange={e => setName(e.target.value)} style={{
+              width: "100%", height: 48, borderRadius: 10, background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+              color: COLORS.textPrimary, fontSize: 14, fontWeight: 600, padding: "0 14px", fontFamily: "inherit", boxSizing: "border-box",
+            }} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>성별</div>
+            <SelectBox value={gender} options={["남성", "여성"]} onChange={setGender} />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>달력</div>
+            <SelectBox value={calendar} options={["양력", "음력"]} onChange={setCalendar} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>생년월일({calendar})</div>
+            <input className="fortune-input" type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} style={{
+              width: "100%", height: 48, borderRadius: 10, background: COLORS.cardLight, border: `1px solid ${COLORS.border}`,
+              color: COLORS.textPrimary, fontSize: 14, fontWeight: 600, padding: "0 14px", fontFamily: "inherit", boxSizing: "border-box", colorScheme: "dark",
+            }} />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>태어난 시간</div>
+            <SelectBox value={birthTime} options={birthTimes} onChange={setBirthTime} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 6 }}>혈액형</div>
+            <SelectBox value={bloodType} options={bloodTypes} onChange={setBloodType} />
+          </div>
+        </div>
+
+        {birthDate && (
+          <div style={{ background: COLORS.cardLight, borderRadius: 10, padding: 12, marginBottom: 14, border: `1px solid ${COLORS.border}`, textAlign: "center" }}>
+            <span style={{ fontSize: 13, color: COLORS.accent }}>{getLunarDisplay()}</span>
+          </div>
+        )}
+
+        <div style={{ fontSize: 11, color: COLORS.textMuted, textAlign: "center", marginBottom: 14 }}>
+          ※ 시간을 알면 더 정확한 사주 분석이 가능합니다
+        </div>
+
+        {/* 조합 수 입력 */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+          <CountInput value={fortuneCount} onChange={setFortuneCount} color={COLORS.accent} />
+        </div>
+
+        {/* 버튼 영역: 저장 + 분석 시작 */}
+        <div style={{ display: "flex", gap: 10 }}>
+          {name && birthDate && (
+            <div onClick={saveProfile} style={{
+              flex: 1, padding: "14px 0", borderRadius: 14, textAlign: "center",
+              background: COLORS.cardLight, color: COLORS.blue, fontWeight: 700, fontSize: 14,
+              cursor: "pointer", border: `1px solid ${COLORS.blue}44`,
+            }}>
+              💾 정보 저장
+            </div>
+          )}
+          <div onClick={birthDate ? generateFortune : undefined} style={{
+            flex: 2, padding: "16px 0", borderRadius: 14, textAlign: "center",
+            background: birthDate ? `linear-gradient(135deg, #D4A017, #FFD700)` : COLORS.cardLight,
+            color: birthDate ? "#000" : COLORS.textMuted,
+            fontWeight: 800, fontSize: 16, cursor: birthDate ? "pointer" : "default",
+            letterSpacing: 2, transition: "all 0.3s",
+          }}>
+            운 명 번 호 받 기 🔮
+          </div>
+        </div>
+      </div>
+
+      {/* Category Tabs */}
+      <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, marginBottom: 16, border: `1px solid ${COLORS.border}` }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 12 }}>🔮 운세 카테고리</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {[
+            { icon: "☀️", label: "오늘운세" }, { icon: "📅", label: "사주팔자" },
+            { icon: "☯️", label: "주역괘" }, { icon: "📖", label: "토정비결" },
+            { icon: "🔄", label: "바이오리듬" }, { icon: "🌙", label: "음력/약력" },
+            { icon: "👻", label: "내림" }, { icon: "💕", label: "궁합" },
+          ].map((cat, i) => (
+            <div key={i} onClick={cat.label === "궁합" ? startMatch : undefined} style={{
+              padding: "8px 12px", borderRadius: 20,
+              background: cat.label === "궁합" ? `${COLORS.pink}18` : COLORS.cardLight,
+              border: `1px solid ${cat.label === "궁합" ? COLORS.pink + "55" : COLORS.border}`,
+              fontSize: 12, color: cat.label === "궁합" ? COLORS.pink : COLORS.textSecondary,
+              cursor: "pointer", display: "flex", alignItems: "center", gap: 4,
+              fontWeight: cat.label === "궁합" ? 700 : 400,
+            }}>
+              <span>{cat.icon}</span> {cat.label}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ background: COLORS.card, borderRadius: 16, padding: 16, border: `1px solid ${COLORS.border}` }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 12 }}>💬 운명 상담실</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {[
+            { icon: "🤔", label: "중요한 결정" }, { icon: "💕", label: "연애운" },
+            { icon: "🏥", label: "건강" }, { icon: "💰", label: "재물" },
+            { icon: "🌙", label: "꿈해몽" },
+          ].map((item, i) => (
+            <div key={i} style={{
+              padding: "8px 14px", borderRadius: 20, background: `${COLORS.accent}11`,
+              border: `1px solid ${COLORS.accent}33`, fontSize: 12, color: COLORS.accent,
+              cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontWeight: 600,
+            }}>
+              <span>{item.icon}</span> {item.label}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+function LotteryApp() {
+  const [screen, setScreen] = useState("home");
+  const [prevScreen, setPrevScreen] = useState(null);
+
+  const navigate = (s) => {
+    setPrevScreen(screen);
+    setScreen(s);
+  };
+
+  const tabs = [
+    { id: "home", icon: "🏠", label: "홈" },
+    { id: "generate", icon: "🎰", label: "번호생성" },
+    { id: "fortune", icon: "🔮", label: "운명번호" },
+    { id: "check", icon: "📊", label: "당첨확인" },
+    { id: "profile", icon: "👤", label: "MY" },
+  ];
+
+  return (
+    <div style={{
+      width: 390, height: 844, margin: "20px auto",
+      background: COLORS.bg, borderRadius: 40,
+      fontFamily: "'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+      position: "relative", overflow: "hidden",
+      boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
+      border: "4px solid #222",
+    }}>
+      {/* Status Bar */}
+      <div style={{
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        padding: "12px 28px 8px", color: COLORS.textPrimary, fontSize: 13, fontWeight: 600,
+      }}>
+        <span>9:41</span>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <span style={{ fontSize: 11 }}>📶</span>
+          <span style={{ fontSize: 11 }}>🔋</span>
+        </div>
+      </div>
+
+      {/* Hide scrollbar CSS */}
+      <style>{`
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+      `}</style>
+
+      {/* Screen Content */}
+      <div className="hide-scrollbar" style={{ height: "calc(100% - 130px)", overflowY: "auto", overflowX: "hidden" }}>
+        {screen === "home" && <HomeScreen onNavigate={navigate} />}
+        {screen === "generate" && <GenerateScreen />}
+        {screen === "fortune" && <FortuneScreen />}
+        {screen === "stats" && <StatsScreen />}
+        {screen === "check" && <CheckScreen />}
+        {screen === "history" && <HistoryScreen />}
+        {screen === "profile" && <ProfileScreen />}
+      </div>
+
+      {/* Bottom Tab Bar */}
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0,
+        background: `${COLORS.card}ee`, backdropFilter: "blur(20px)",
+        borderTop: `1px solid ${COLORS.border}`,
+        display: "flex", justifyContent: "space-around", alignItems: "center",
+        paddingBottom: 24, paddingTop: 10,
+      }}>
+        {tabs.map(tab => (
+          <div key={tab.id} onClick={() => navigate(tab.id)} style={{
+            display: "flex", flexDirection: "column", alignItems: "center",
+            cursor: "pointer", gap: 3, minWidth: 50,
+          }}>
+            <span style={{
+              fontSize: 22,
+              filter: screen === tab.id ? "none" : "grayscale(1) opacity(0.4)",
+              transition: "all 0.2s",
+            }}>{tab.icon}</span>
+            <span style={{
+              fontSize: 10, fontWeight: 600,
+              color: screen === tab.id ? COLORS.accent : COLORS.textMuted,
+            }}>{tab.label}</span>
+            {screen === tab.id && (
+              <div style={{ width: 4, height: 4, borderRadius: "50%", background: COLORS.accent, marginTop: 1 }} />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<LotteryApp />);
+</script>
+</body>
+</html>
